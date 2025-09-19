@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Stock Consultant Agent</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
+        }
+        .container { margin-top: 40px; }
+        .card { border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .stat-value { font-size: 1.8rem; font-weight: bold; }
+        .stock-link {
+    position: absolute;   /* fixed at top-left */
+    top: 20px;
+    left: 20px;
+    padding: 10px 20px;
+    background: #0066cc;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: bold;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    transition: background 0.3s ease;
+  }
+  .stock-link:hover {
+    background: #004999;
+  }
+        .analyzer-link {
+    position: absolute;
+    top: 70px;   /* place just below the "View All Stocks" button */
+    left: 20px;
+    padding: 10px 20px;
+    background: #10b981; /* green */
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: bold;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    transition: background 0.3s ease;
+  }
+  .analyzer-link:hover {
+    background: #059669;
+  }
+    </style>
+</head>
+<!-- AI Chat Widget -->
+<div id="ai-chat-widget">
+    <button id="chat-btn">💬 AI Chat</button>
+    <div id="chat-box">
+        <div id="chat-messages"></div>
+        <input type="text" id="chat-input" placeholder="Ask me anything..." />
+    </div>
+</div>
+
+<style>
+#ai-chat-widget {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 9999;
+    font-family: Arial, sans-serif;
+}
+
+#chat-btn {
+    background: #1d4ed8;
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 12px 20px;
+    cursor: pointer;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+    transition: background 0.3s;
+}
+#chat-btn:hover { background: #2563eb; }
+
+#chat-box {
+    display: none;
+    flex-direction: column;
+    width: 300px;
+    height: 400px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    overflow: hidden;
+    margin-top: 10px;
+}
+
+#chat-messages {
+    flex: 1;
+    padding: 10px;
+    overflow-y: auto;
+    font-size: 0.9rem;
+}
+
+#chat-input {
+    border: none;
+    border-top: 1px solid #ccc;
+    padding: 10px;
+    width: 100%;
+    box-sizing: border-box;
+}
+</style>
+<script>
+const chatBtn = document.getElementById("chat-btn");
+const chatBox = document.getElementById("chat-box");
+const chatMessages = document.getElementById("chat-messages");
+const chatInput = document.getElementById("chat-input");
+
+chatBtn.addEventListener("click", () => {
+    chatBox.style.display = chatBox.style.display === "flex" ? "none" : "flex";
+    chatBox.style.flexDirection = "column";
+});
+
+chatInput.addEventListener("keypress", async (e) => {
+    if (e.key === "Enter" && chatInput.value.trim() !== "") {
+        const userMsg = chatInput.value.trim();
+        appendMessage("You", userMsg);
+        chatInput.value = "";
+
+        // Call your backend AI endpoint
+        const response = await fetch(`/ai-chat?query=${encodeURIComponent(userMsg)}`);
+        const data = await response.json();
+        appendMessage("AI", data.answer);
+    }
+});
+
+function appendMessage(sender, text) {
+    const msg = document.createElement("div");
+    msg.innerHTML = `<strong>${sender}:</strong> ${text}`;
+    msg.style.marginBottom = "8px";
+    chatMessages.appendChild(msg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+</script>
+
+<body>
+<div class="container">
+    <a href="/stocks" class="stock-link">View All Stocks</a>
+    <a href="/analyzer" class="analyzer-link">Portfolio Analyzer</a>
+    <h1 class="text-center mb-4">📊 Stock Price Summary</h1>
+    <div class="row mb-5">
+        <div class="col-md-4">
+            <div class="card bg-success text-white text-center">
+                <div class="card-body">
+                    <h5>Best Price</h5>
+                    <p class="stat-value">{{ best }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-primary text-white text-center">
+                <div class="card-body">
+                    <h5>Average Price</h5>
+                    <p class="stat-value">{{ avg }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-danger text-white text-center">
+                <div class="card-body">
+                    <h5>Lowest Price</h5>
+                    <p class="stat-value">{{ low }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="text-center mb-3">💡 Portfolio Recommendations</h2>
+    <div class="card">
+        <div class="card-body">
+            <h5>Portfolio Summary</h5>
+            <p>{{ recs.portfolio_summary }}</p>
+
+            <h5>Per-Stock Actions</h5>
+            <table class="table table-striped">
+                <thead>
+                <tr>
+                    <th>Ticker</th>
+                    <th>Action</th>
+                    <th>Reason</th>
+                    <th>P/L %</th>
+                    <th>Portfolio %</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for ticker, data in recs.per_stock.items() %}
+                <tr>
+                    <td>{{ ticker }}</td>
+                    <td>{{ data.action }}</td>
+                    <td>{{ data.reason }}</td>
+                    <td>{{ data.details.pl_pct }}</td>
+                    <td>{{ data.details.pct_of_portfolio }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

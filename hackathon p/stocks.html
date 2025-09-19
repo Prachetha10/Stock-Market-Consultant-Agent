@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>All Stock Data</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f8f9fa;
+      margin: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #222;
+    }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 15px;
+      padding: 8px 12px;
+      background: #007bff;
+      color: white;
+      text-decoration: none;
+      border-radius: 5px;
+    }
+    .back-link:hover {
+      background: #0056b3;
+    }
+    input[type="text"] {
+      display: block;
+      margin: 0 auto 20px auto;
+      padding: 10px;
+      width: 50%;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    th, td {
+      padding: 12px;
+      border: 1px solid #ddd;
+      text-align: center;
+    }
+    th {
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    tr:nth-child(even) {
+      background: #f2f2f2;
+    }
+    tr:hover {
+      background: #f1f1f1;
+    }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">← Back to Dashboard</a>
+  <h1>Full Stock Dataset</h1>
+  <input type="text" id="filterInput" placeholder="Filter stocks (ticker, sector, etc.)...">
+
+  <table id="stockTable">
+    <thead>
+      <tr>
+        {% for col in stocks[0].keys() %}
+          <th>{{ col }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in stocks %}
+      <tr>
+        {% for val in row.values() %}
+          <td>{{ val }}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <script>
+    // Filter function
+    document.getElementById("filterInput").addEventListener("keyup", function() {
+      let filter = this.value.toLowerCase();
+      let rows = document.querySelectorAll("#stockTable tbody tr");
+      rows.forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(filter) ? "" : "none";
+      });
+    });
+
+    // Optional: make columns sortable
+    document.querySelectorAll("th").forEach((header, idx) => {
+      header.addEventListener("click", () => {
+        let table = header.closest("table");
+        let rows = Array.from(table.querySelectorAll("tbody tr"));
+        let asc = header.classList.toggle("asc");
+        rows.sort((a, b) => {
+          let x = a.children[idx].innerText;
+          let y = b.children[idx].innerText;
+          let numX = parseFloat(x), numY = parseFloat(y);
+          if (!isNaN(numX) && !isNaN(numY)) {
+            return asc ? numX - numY : numY - numX;
+          }
+          return asc ? x.localeCompare(y) : y.localeCompare(x);
+        });
+        rows.forEach(r => table.querySelector("tbody").appendChild(r));
+      });
+    });
+  </script>
+</body>
+</html>

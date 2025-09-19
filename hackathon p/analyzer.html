@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Responsive Portfolio Analyzer with Billing</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center p-4 sm:p-6">
+<a href="/" class="fixed top-4 left-4 bg-blue-500 text-white px-4 py-2 rounded shadow hover:bg-blue-600">← Back to Dashboard</a>
+
+<h1 class="text-2xl sm:text-3xl font-bold mb-6 text-center">Portfolio Analyzer with Billing</h1>
+
+<!-- Input Form -->
+<div class="bg-white p-4 sm:p-6 rounded shadow-md w-full max-w-lg">
+  <label class="block mb-2 font-semibold">Portfolio Name:</label>
+  <input id="portfolioName" class="border p-2 w-full mb-4 rounded focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="My Portfolio">
+
+  <label class="block mb-2 font-semibold">Portfolio Data (JSON):</label>
+  <textarea id="portfolioData" class="border p-2 w-full mb-4 rounded focus:outline-none focus:ring-2 focus:ring-blue-400" rows="5" placeholder='{"AAPL":50,"GOOG":10}'></textarea>
+
+  <button id="submitBtn" class="bg-blue-500 text-white p-2 rounded w-full hover:bg-blue-600 transition duration-200">Analyze</button>
+</div>
+
+<!-- Result Display -->
+<div id="resultContainer" class="mt-6 w-full max-w-lg hidden">
+  <h2 class="text-xl sm:text-2xl font-bold mb-2">Final Structured Result</h2>
+  <pre id="result" class="bg-gray-100 p-4 rounded border overflow-x-auto text-sm sm:text-base"></pre>
+</div>
+
+<script>
+
+const PORTFOLIO_UNIT_PRICE = 20; // ₹20 per portfolio
+const ADVICE_UNIT_PRICE = 5;     // ₹5 per advice item
+let usageLedger = [];
+
+document.getElementById("submitBtn").addEventListener("click", () => {
+  const name = document.getElementById("portfolioName").value;
+  let data;
+  try {
+    data = JSON.parse(document.getElementById("portfolioData").value);
+  } catch {
+    alert("Invalid JSON!");
+    return;
+  }
+
+  const total = Object.values(data).reduce((a,b)=>a+b,0) || 1;
+  const advice = [];
+  for (const [stock, qty] of Object.entries(data)) {
+    if (qty / total > 0.5) advice.push(High concentration in ${stock});
+  }
+
+  const unitsPortfolio = 1;
+  const unitsAdvice = advice.length;
+  const amount = PORTFOLIO_UNIT_PRICE * unitsPortfolio + ADVICE_UNIT_PRICE * unitsAdvice;
+  const invoiceId = FP-${Date.now()};
+
+  usageLedger.push({
+    portfolioName: name,
+    unitsPortfolio,
+    unitsAdvice,
+    amount,
+    invoiceId,
+    status: "pending"
+  });
+
+  const portfoliosToday = usageLedger.length;
+  const advicesToday = usageLedger.reduce((sum, u) => sum + u.unitsAdvice, 0);
+  const totalChargesToday = usageLedger.reduce((sum, u) => sum + u.amount, 0);
+
+  const finalResult = {
+    portfolioName: name,
+    portfolioData: data,
+    analysis: {
+      advice,
+      totalStocks: Object.keys(data).length,
+      stocksFlagged: advice.length
+    },
+    billing: {
+      unitsPortfolio,
+      unitsAdvice,
+      unitPrices: {
+        portfolio: PORTFOLIO_UNIT_PRICE,
+        advice: ADVICE_UNIT_PRICE
+      },
+      totalCharge: amount,
+      invoiceId,
+      status: "pending"
+    },
+    usageSummary: {
+      portfoliosAnalyzedToday: portfoliosToday,
+      advicesGeneratedToday: advicesToday,
+      totalChargesToday: totalChargesToday
+    }
+  };
+
+  const resultContainer = document.getElementById("resultContainer");
+  document.getElementById("result").textContent = JSON.stringify(finalResult, null, 2);
+  resultContainer.classList.remove("hidden");
+});
+</script>
+
+</body>
+</html>
